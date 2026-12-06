@@ -1,0 +1,640 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>pinteritte</title>
+<style>
+  :root {
+    --face: #c3cbd4;
+    --face2: #dfe6ee;
+    --light: #f0f4f8;
+    --dark: #3b4a5c;
+    --ink: #0d141d;
+    --navy: #2b3f57;
+    --pale: #d7e3f0;
+    --accent: #a9c2da;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; }
+  body {
+    font-family: Tahoma, Verdana, sans-serif;
+    color: var(--ink);
+    background: #0b1220;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  #desktop {
+    position: fixed;
+    left: 0; right: 0; top: 0; bottom: 42px;
+    overflow: hidden;
+    background: url("https://assets.strawcdn.com/6c157293-d8ec-43d7-9d08-cbc177100d8c-464824b3/6963936b9f11fc8928db.png") center / cover no-repeat;
+    touch-action: none;
+  }
+  #icons {
+    position: absolute;
+    left: 12px; top: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    z-index: 1;
+  }
+  .dicon {
+    width: 78px;
+    text-align: center;
+    color: var(--pale);
+    font-size: 11px;
+    text-shadow: 1px 1px 0 #000;
+    cursor: pointer;
+    padding: 4px 2px;
+    border: 1px dotted transparent;
+  }
+  .dicon:hover { border-color: var(--pale); background: rgba(43, 63, 87, 0.45); }
+  .dicon img { width: 42px; height: 42px; display: block; margin: 0 auto 4px; image-rendering: pixelated; }
+  .win {
+    position: absolute;
+    display: flex;
+    flex-direction: column;
+    min-width: 220px;
+    min-height: 120px;
+    background: var(--face);
+    border: 2px solid;
+    border-color: var(--light) var(--dark) var(--dark) var(--light);
+    box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.45);
+    touch-action: none;
+  }
+  .win.min { visibility: hidden; pointer-events: none; }
+  .win.max { left: 0 !important; top: 0 !important; width: 100% !important; height: 100% !important; }
+  .titlebar {
+    flex: 0 0 auto;
+    height: 28px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0 3px 0 8px;
+    background: var(--navy);
+    color: var(--pale);
+    font-weight: bold;
+    font-size: 12px;
+    cursor: move;
+    touch-action: none;
+  }
+  .wtitle { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .wbtns { display: flex; gap: 2px; }
+  .wbtn {
+    width: 22px; height: 18px;
+    padding: 0;
+    font-family: Tahoma, Verdana, sans-serif;
+    font-size: 11px;
+    line-height: 14px;
+    text-align: center;
+    color: var(--ink);
+    background: var(--face);
+    border: 2px solid;
+    border-color: var(--light) var(--dark) var(--dark) var(--light);
+    cursor: pointer;
+    -webkit-appearance: none;
+    appearance: none;
+  }
+  .wbtn:active { border-color: var(--dark) var(--light) var(--light) var(--dark); }
+  .wbody {
+    flex: 1;
+    overflow: auto;
+    background: var(--face2);
+    border-top: 2px solid var(--ink);
+    padding: 8px;
+    font-size: 13px;
+    color: var(--ink);
+    touch-action: pan-y;
+  }
+  .wbody.notepad {
+    background: #f0f4f8;
+    font-family: Fixedsys, Terminal, "Courier New", monospace;
+    font-size: 14px;
+    line-height: 1.45;
+    white-space: pre-wrap;
+  }
+  .wbody.playerbody { padding: 0; background: #0b1220; overflow: hidden; }
+  .wbody.playerbody iframe { width: 100%; height: 100%; border: 0; display: block; }
+  .resize {
+    position: absolute;
+    right: 0; bottom: 0;
+    width: 16px; height: 16px;
+    cursor: nwse-resize;
+    touch-action: none;
+    background-image: linear-gradient(135deg, transparent 45%, var(--dark) 45%, var(--dark) 55%, transparent 55%), linear-gradient(135deg, transparent 65%, var(--dark) 65%, var(--dark) 75%, transparent 75%), linear-gradient(135deg, transparent 85%, var(--dark) 85%, var(--dark) 95%, transparent 95%);
+    background-size: 16px 16px;
+  }
+  .win.max .resize { display: none; }
+  .linkslist { display: flex; flex-direction: column; gap: 2px; }
+  .linkslist a {
+    display: flex; align-items: center; gap: 6px;
+    padding: 4px;
+    color: var(--ink);
+    text-decoration: none;
+    font-size: 13px;
+  }
+  .linkslist a:hover { background: var(--navy); color: var(--pale); }
+  .linkslist img { width: 18px; height: 18px; }
+  .artgrid { display: flex; gap: 18px; justify-content: center; align-items: flex-start; flex-wrap: wrap; padding: 4px; }
+  .artgrid a { text-align: center; color: var(--ink); text-decoration: none; font-size: 12px; }
+  .artgrid img { width: 96px; height: 96px; display: block; margin: 0 auto 4px; image-rendering: pixelated; }
+  .artgrid a:hover img { transform: rotate(-2deg) scale(1.06); }
+  .gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+  .gallery a { display: block; color: var(--ink); text-decoration: none; font-size: 11px; text-align: center; }
+  .gallery img { width: 100%; height: 170px; object-fit: cover; display: block; border: 2px solid var(--dark); margin-bottom: 3px; }
+  .gallery a:hover img { border-color: var(--navy); }
+  .specbio a { color: var(--navy); }
+  #taskbar {
+    position: fixed;
+    left: 0; right: 0; bottom: 0;
+    height: 42px;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px;
+    background: var(--face);
+    border-top: 2px solid var(--light);
+    box-shadow: 0 -2px 0 var(--ink);
+    z-index: 100000;
+  }
+  #start, #full, .taskbtn {
+    height: 28px;
+    padding: 0 8px;
+    font-family: Tahoma, Verdana, sans-serif;
+    font-size: 12px;
+    color: var(--ink);
+    background: var(--face);
+    border: 2px solid;
+    border-color: var(--light) var(--dark) var(--dark) var(--light);
+    cursor: pointer;
+    white-space: nowrap;
+    -webkit-appearance: none;
+    appearance: none;
+  }
+  #start { font-weight: bold; }
+  #start:active, #full:active, .taskbtn:active { border-color: var(--dark) var(--light) var(--light) var(--dark); }
+  #tasks { flex: 1; display: flex; gap: 3px; overflow-x: auto; overflow-y: hidden; }
+  .taskbtn { max-width: 140px; overflow: hidden; text-overflow: ellipsis; }
+  .taskbtn.active { border-color: var(--dark) var(--light) var(--light) var(--dark); background: var(--face2); }
+  .taskbtn.min { opacity: 0.65; }
+  #clock { font-size: 12px; padding: 0 6px; min-width: 42px; text-align: center; }
+  #startmenu {
+    position: fixed;
+    left: 4px;
+    bottom: 44px;
+    width: 230px;
+    background: var(--face);
+    border: 2px solid;
+    border-color: var(--light) var(--dark) var(--dark) var(--light);
+    box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.45);
+    z-index: 100001;
+    display: none;
+  }
+  #startmenu.open { display: block; }
+  #startmenu .smTitle {
+    background: var(--navy);
+    color: var(--pale);
+    font-weight: bold;
+    font-size: 13px;
+    padding: 7px 10px;
+  }
+  .smItem {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 10px;
+    font-size: 13px;
+    cursor: pointer;
+  }
+  .smItem:hover { background: var(--navy); color: var(--pale); }
+  .smItem img { width: 20px; height: 20px; image-rendering: pixelated; }
+  .smSep { height: 2px; margin: 4px 6px; background: var(--dark); box-shadow: 0 1px 0 var(--light); }
+  @media (max-width: 640px) {
+    #icons { display: none; }
+    #taskbar { height: 40px; }
+    #desktop { bottom: 40px; }
+    .taskbtn { max-width: 82px; font-size: 11px; }
+    #clock { min-width: 36px; font-size: 11px; }
+    .wtitle { font-size: 11px; }
+    .wbtn { width: 20px; height: 17px; font-size: 10px; }
+    .gallery { grid-template-columns: repeat(2, 1fr); }
+    .gallery img { height: 140px; }
+  }
+</style>
+</head>
+<body>
+<div id="desktop">
+  <div id="icons"></div>
+</div>
+<div id="taskbar">
+  <button id="start" type="button">start</button>
+  <div id="tasks"></div>
+  <button id="full" type="button">full</button>
+  <div id="clock">--:--</div>
+</div>
+<div id="startmenu">
+  <div class="smTitle">pinteritte</div>
+  <div id="smitems"></div>
+  <div class="smSep"></div>
+  <div class="smItem" data-act="full"><span>full screen</span></div>
+  <div class="smItem" data-act="minall"><span>minimize all</span></div>
+</div>
+<script>
+(function () {
+  var A = {
+    wall: "https://assets.strawcdn.com/6c157293-d8ec-43d7-9d08-cbc177100d8c-464824b3/6963936b9f11fc8928db.png",
+    pfp: "https://assets.strawcdn.com/3717739b-6951-4f52-8201-794146b31096-1ec5c740/6f0621dec910bb42d2e8.gif",
+    note: "https://assets.strawcdn.com/6c157293-d8ec-43d7-9d08-cbc177100d8c-464824b3/9e1276823457251779b4.png",
+    isopod: "https://assets.strawcdn.com/6c157293-d8ec-43d7-9d08-cbc177100d8c-464824b3/ec7829f0daa546b05eac.png",
+    snake: "https://assets.strawcdn.com/6c157293-d8ec-43d7-9d08-cbc177100d8c-464824b3/0a253e7f31ed4ae42bb9.png",
+    folder: "https://assets.strawcdn.com/6c157293-d8ec-43d7-9d08-cbc177100d8c-464824b3/791b91f6dbb848bb2f79.png",
+    star: "https://assets.strawcdn.com/6c157293-d8ec-43d7-9d08-cbc177100d8c-464824b3/8a5ea81ef2ece926bf6a.png"
+  };
+  var ISO = [
+    "https://assets.strawcdn.com/6c157293-d8ec-43d7-9d08-cbc177100d8c-464824b3/716a7581da16d6ae1f58.jpg",
+    "https://assets.strawcdn.com/6c157293-d8ec-43d7-9d08-cbc177100d8c-464824b3/67c739b341c3ce4901a4.jpg",
+    "https://assets.strawcdn.com/6c157293-d8ec-43d7-9d08-cbc177100d8c-464824b3/219b370985bda05f87b2.jpg",
+    "https://assets.strawcdn.com/6c157293-d8ec-43d7-9d08-cbc177100d8c-464824b3/4a580abe70a3a4b41066.jpg",
+    "https://assets.strawcdn.com/6c157293-d8ec-43d7-9d08-cbc177100d8c-464824b3/f6a3332a313e6accac45.jpg",
+    "https://assets.strawcdn.com/6c157293-d8ec-43d7-9d08-cbc177100d8c-464824b3/be4ade9bd68be3db6877.jpg"
+  ];
+  var SNAKE = [
+    "https://assets.strawcdn.com/6c157293-d8ec-43d7-9d08-cbc177100d8c-464824b3/3b9c9e42e0cfca6cff56.jpg",
+    "https://assets.strawcdn.com/6c157293-d8ec-43d7-9d08-cbc177100d8c-464824b3/1e26451b39068ce17577.jpg",
+    "https://assets.strawcdn.com/6c157293-d8ec-43d7-9d08-cbc177100d8c-464824b3/acd268c1fdc9c777ab9e.jpg",
+    "https://assets.strawcdn.com/6c157293-d8ec-43d7-9d08-cbc177100d8c-464824b3/72b886f1aa3d82f99b78.jpg",
+    "https://assets.strawcdn.com/6c157293-d8ec-43d7-9d08-cbc177100d8c-464824b3/3c4b12a7fa8744595515.jpg"
+  ];
+
+  function gallery(list) {
+    return '<div class="gallery">' + list.map(function (u, i) {
+      return '<a href="' + u + '" target="_blank" rel="noopener"><img src="' + u + '" loading="lazy" alt=""><span>' + String(i + 1).padStart(2, "0") + '</span></a>';
+    }).join("") + '</div>';
+  }
+
+  var APPS = {
+    about: {
+      title: "about.txt - notepad", icon: A.pfp, w: 380, h: 320,
+      body: '<div class="wbody notepad">pinteritte<br>poland<br>15<br>bisexual<br><br>games, late nights, music all day.<br>msi, lmp, glass beach, azzfit.<br>saw, spiral.<br>biology + chemistry are my thing.</div>'
+    },
+    links: {
+      title: "links - explorer", icon: A.folder, w: 380, h: 260,
+      body: '<div class="linkslist">' +
+        '<a href="https://www.youtube.com/@Pinteritte" target="_blank" rel="noopener"><img src="' + A.folder + '" alt="">youtube</a>' +
+        '<a href="https://www.tiktok.com/@xpinterittex" target="_blank" rel="noopener"><img src="' + A.folder + '" alt="">tiktok</a>' +
+        '<a href="https://open.spotify.com/user/idevxkomhsnotem35m56ac3y7" target="_blank" rel="noopener"><img src="' + A.folder + '" alt="">spotify</a>' +
+        '<a href="https://discord.com/users/1172223881122152540" target="_blank" rel="noopener"><img src="' + A.folder + '" alt="">discord</a>' +
+        '</div>'
+    },
+    art: {
+      title: "art.bmp - paint", icon: A.note, w: 500, h: 300,
+      body: '<div class="artgrid">' +
+        '<a href="https://open.spotify.com/playlist/3zKq8JuxshIbujbALk6OLa?si=c1133240bc1f45a7" target="_blank" rel="noopener"><img src="' + A.note + '" alt=""><span>music</span></a>' +
+        '<a href="#" data-open="isopods"><img src="' + A.isopod + '" alt=""><span>isopods</span></a>' +
+        '<a href="#" data-open="snake"><img src="' + A.snake + '" alt=""><span>snake</span></a>' +
+        '</div>'
+    },
+    specbio: {
+      title: "specbio - notepad", icon: A.folder, w: 380, h: 300,
+      body: '<div class="wbody notepad specbio">specbio<br>speculative biology blog.<br>plants, fungi, reefs and materials that are almost alive.<br>it is a bit abandoned, but the notes are still there.<br><a href="https://pinterittejeden-gif.github.io/pinterittejeden-gif/" target="_blank" rel="noopener">open blog</a></div>'
+    },
+    isopods: {
+      title: "isopods - explorer", icon: A.isopod, w: 440, h: 380,
+      body: gallery(ISO), hidden: true
+    },
+    snake: {
+      title: "snake - explorer", icon: A.snake, w: 440, h: 380,
+      body: gallery(SNAKE), hidden: true
+    },
+    player: {
+      title: "player - commatose", icon: A.star, w: 460, h: 300,
+      body: '<div class="wbody playerbody"><iframe src="https://www.youtube.com/embed/T4t1vYNY0mA?autoplay=1&loop=1&playlist=T4t1vYNY0mA&start=271" title="player" frameborder="0" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe></div>'
+    }
+  };
+
+  var desk = document.getElementById("desktop");
+  var tasks = document.getElementById("tasks");
+  var clockEl = document.getElementById("clock");
+  var menu = document.getElementById("startmenu");
+  var smitems = document.getElementById("smitems");
+  var state = {};
+  var zTop = 10;
+  var lastFocus = null;
+
+  function isSmall() { return desk.clientWidth < 640; }
+
+  function applyRect(id, r) {
+    var s = state[id];
+    if (!s) return;
+    s.rect = { left: r.left, top: r.top, width: r.width, height: r.height };
+    if (!s.max) {
+      s.el.style.left = r.left + "px";
+      s.el.style.top = r.top + "px";
+      s.el.style.width = r.width + "px";
+      s.el.style.height = r.height + "px";
+    }
+  }
+
+  function focusWin(id) {
+    var s = state[id];
+    if (!s || s.min) return;
+    zTop += 1;
+    s.el.style.zIndex = zTop;
+    lastFocus = id;
+    updateTasks();
+  }
+
+  function updateTasks() {
+    Object.keys(state).forEach(function (id) {
+      var b = tasks.querySelector('[data-app="' + id + '"]');
+      if (!b) return;
+      b.classList.toggle("active", lastFocus === id && !state[id].min);
+      b.classList.toggle("min", state[id].min);
+    });
+  }
+
+  function showWin(id) {
+    var s = state[id];
+    if (!s) return;
+    s.min = false;
+    s.el.classList.remove("min");
+    if (isSmall() && s.rect.width > desk.clientWidth - 30) {
+      applyRect(id, { left: 6, top: 6, width: desk.clientWidth - 12, height: Math.max(140, desk.clientHeight - 12) });
+    }
+    focusWin(id);
+    updateTasks();
+  }
+
+  function hideWin(id) {
+    var s = state[id];
+    if (!s) return;
+    s.min = true;
+    s.el.classList.add("min");
+    updateTasks();
+  }
+
+  function toggleMax(id) {
+    var s = state[id];
+    if (!s) return;
+    if (s.min) showWin(id);
+    if (!s.max) {
+      s.prev = { left: s.rect.left, top: s.rect.top, width: s.rect.width, height: s.rect.height };
+      s.max = true;
+      s.el.classList.add("max");
+    } else {
+      s.max = false;
+      s.el.classList.remove("max");
+      applyRect(id, s.prev || s.rect);
+    }
+    focusWin(id);
+    updateTasks();
+  }
+
+  function createWindow(id) {
+    var app = APPS[id];
+    var win = document.createElement("div");
+    win.className = "win";
+    win.id = "win-" + id;
+    win.dataset.app = id;
+    var bodyHtml = app.body;
+    if (bodyHtml.indexOf('<div class="wbody') !== 0) bodyHtml = '<div class="wbody">' + bodyHtml + '</div>';
+    win.innerHTML =
+      '<div class="titlebar"><span class="wtitle">' + app.title + '</span><div class="wbtns">' +
+      '<button class="wbtn" type="button" data-act="min" aria-label="minimize">_</button>' +
+      '<button class="wbtn" type="button" data-act="max" aria-label="maximize">[]</button>' +
+      '<button class="wbtn" type="button" data-act="close" aria-label="close">X</button>' +
+      '</div></div>' + bodyHtml + '<div class="resize"></div>';
+    desk.appendChild(win);
+    state[id] = { id: id, el: win, rect: { left: 0, top: 0, width: app.w, height: app.h }, max: false, min: false, prev: null };
+    win.addEventListener("pointerdown", function () { focusWin(id); }, true);
+    var bar = win.querySelector(".titlebar");
+    bar.addEventListener("pointerdown", function (e) { startDrag(e, id); });
+    bar.addEventListener("dblclick", function () { toggleMax(id); });
+    win.querySelectorAll(".wbtn").forEach(function (btn) {
+      btn.addEventListener("pointerdown", function (e) { e.stopPropagation(); });
+      btn.addEventListener("click", function (e) {
+        e.stopPropagation();
+        var act = btn.dataset.act;
+        if (act === "max") toggleMax(id);
+        else hideWin(id);
+      });
+    });
+    win.querySelector(".resize").addEventListener("pointerdown", function (e) { startResize(e, id); });
+    var tb = document.createElement("button");
+    tb.className = "taskbtn";
+    tb.type = "button";
+    tb.dataset.app = id;
+    tb.draggable = true;
+    tb.textContent = id;
+    tb.addEventListener("click", function () { taskClick(id); });
+    tasks.appendChild(tb);
+  }
+
+  function taskClick(id) {
+    var s = state[id];
+    if (!s) return;
+    if (s.min) showWin(id);
+    else if (lastFocus === id) hideWin(id);
+    else focusWin(id);
+  }
+
+  function startDrag(e, id) {
+    if (e.button !== undefined && e.button !== 0) return;
+    if (e.target.closest(".wbtn")) return;
+    var s = state[id];
+    focusWin(id);
+    if (s.max) {
+      var prev = s.prev || s.rect;
+      s.max = false;
+      s.el.classList.remove("max");
+      applyRect(id, prev);
+    }
+    var startX = e.clientX, startY = e.clientY;
+    var startL = s.rect.left, startT = s.rect.top;
+    var bar = e.currentTarget;
+    bar.setPointerCapture(e.pointerId);
+    function move(ev) {
+      var nl = startL + (ev.clientX - startX);
+      var nt = startT + (ev.clientY - startY);
+      nl = Math.max(-s.rect.width + 90, Math.min(nl, desk.clientWidth - 90));
+      nt = Math.max(0, Math.min(nt, desk.clientHeight - 30));
+      applyRect(id, { left: nl, top: nt, width: s.rect.width, height: s.rect.height });
+    }
+    function up() {
+      bar.removeEventListener("pointermove", move);
+      bar.removeEventListener("pointerup", up);
+      bar.removeEventListener("pointercancel", up);
+    }
+    bar.addEventListener("pointermove", move);
+    bar.addEventListener("pointerup", up);
+    bar.addEventListener("pointercancel", up);
+    e.preventDefault();
+  }
+
+  function startResize(e, id) {
+    var s = state[id];
+    focusWin(id);
+    var startX = e.clientX, startY = e.clientY;
+    var startW = s.rect.width, startH = s.rect.height;
+    var handle = e.currentTarget;
+    handle.setPointerCapture(e.pointerId);
+    function move(ev) {
+      var w = Math.max(220, startW + (ev.clientX - startX));
+      var h = Math.max(130, startH + (ev.clientY - startY));
+      w = Math.min(w, desk.clientWidth - s.rect.left);
+      h = Math.min(h, desk.clientHeight - s.rect.top);
+      applyRect(id, { left: s.rect.left, top: s.rect.top, width: w, height: h });
+    }
+    function up() {
+      handle.removeEventListener("pointermove", move);
+      handle.removeEventListener("pointerup", up);
+      handle.removeEventListener("pointercancel", up);
+    }
+    handle.addEventListener("pointermove", move);
+    handle.addEventListener("pointerup", up);
+    handle.addEventListener("pointercancel", up);
+    e.preventDefault();
+    e.stopPropagation();
+  }
+
+  function openWindow(id) {
+    if (!state[id]) createWindow(id);
+    showWin(id);
+  }
+
+  function buildIcons() {
+    var icons = document.getElementById("icons");
+    ["about", "links", "art", "specbio", "isopods", "snake", "player"].forEach(function (id) {
+      var app = APPS[id];
+      var d = document.createElement("div");
+      d.className = "dicon";
+      d.dataset.open = id;
+      d.innerHTML = '<img src="' + app.icon + '" alt=""><div>' + id + '</div>';
+      icons.appendChild(d);
+    });
+  }
+
+  function buildMenu() {
+    Object.keys(APPS).forEach(function (id) {
+      var app = APPS[id];
+      var d = document.createElement("div");
+      d.className = "smItem";
+      d.dataset.open = id;
+      d.innerHTML = '<img src="' + app.icon + '" alt=""><span>' + id + '</span>';
+      smitems.appendChild(d);
+    });
+  }
+
+  function layout() {
+    var W = desk.clientWidth, H = desk.clientHeight;
+    if (W < 640) {
+      applyRect("about", { left: 8, top: 8, width: W - 16, height: Math.min(H - 70, 360) });
+      applyRect("player", { left: 16, top: Math.max(30, H - 210), width: Math.min(320, W - 32), height: 180 });
+      ["links", "art", "specbio", "isopods", "snake"].forEach(function (id) {
+        state[id].min = true;
+        state[id].el.classList.add("min");
+      });
+      state.about.min = false; state.about.el.classList.remove("min");
+      state.player.min = false; state.player.el.classList.remove("min");
+      focusWin("player");
+    } else {
+      applyRect("about", { left: 110, top: 30, width: 380, height: 300 });
+      applyRect("links", { left: W - 410, top: 50, width: 380, height: 255 });
+      applyRect("art", { left: 110, top: 350, width: 500, height: 300 });
+      applyRect("specbio", { left: W - 400, top: 330, width: 380, height: 300 });
+      applyRect("player", { left: Math.max(20, W - 480), top: H - 320, width: 440, height: 280 });
+      ["about", "links", "art", "specbio", "player"].forEach(function (id) {
+        state[id].min = false;
+        state[id].el.classList.remove("min");
+      });
+      ["isopods", "snake"].forEach(function (id) {
+        state[id].min = true;
+        state[id].el.classList.add("min");
+      });
+      focusWin("about");
+    }
+    updateTasks();
+  }
+
+  function clampAll() {
+    var W = desk.clientWidth, H = desk.clientHeight;
+    Object.keys(state).forEach(function (id) {
+      var s = state[id];
+      if (s.max) return;
+      var w = Math.min(s.rect.width, W);
+      var h = Math.min(s.rect.height, H);
+      var l = Math.max(0, Math.min(s.rect.left, W - 60));
+      var t = Math.max(0, Math.min(s.rect.top, H - 30));
+      applyRect(id, { left: l, top: t, width: w, height: h });
+    });
+  }
+
+  function tick() {
+    var d = new Date();
+    clockEl.textContent = d.getHours() + ":" + String(d.getMinutes()).padStart(2, "0");
+  }
+
+  function fullscreen() {
+    if (document.fullscreenElement) document.exitFullscreen().catch(function () {});
+    else document.documentElement.requestFullscreen().catch(function () {});
+  }
+
+  document.addEventListener("click", function (e) {
+    var op = e.target.closest("[data-open]");
+    if (op) {
+      e.preventDefault();
+      openWindow(op.dataset.open);
+      menu.classList.remove("open");
+      return;
+    }
+    var sm = e.target.closest("[data-act]");
+    if (sm) {
+      var act = sm.dataset.act;
+      if (act === "full") fullscreen();
+      if (act === "minall") {
+        Object.keys(state).forEach(function (id) { hideWin(id); });
+      }
+      menu.classList.remove("open");
+      return;
+    }
+    if (!e.target.closest("#startmenu") && !e.target.closest("#start")) menu.classList.remove("open");
+  });
+
+  document.getElementById("start").addEventListener("click", function (e) {
+    e.stopPropagation();
+    menu.classList.toggle("open");
+  });
+  document.getElementById("full").addEventListener("click", fullscreen);
+
+  tasks.addEventListener("dragstart", function (e) {
+    var b = e.target.closest(".taskbtn");
+    if (!b) return;
+    e.dataTransfer.setData("text/plain", b.dataset.app);
+    e.dataTransfer.effectAllowed = "move";
+  });
+  tasks.addEventListener("dragover", function (e) { e.preventDefault(); });
+  tasks.addEventListener("drop", function (e) {
+    e.preventDefault();
+    var srcId = e.dataTransfer.getData("text/plain");
+    var target = e.target.closest(".taskbtn");
+    if (!srcId || !target) return;
+    var src = tasks.querySelector('[data-app="' + srcId + '"]');
+    if (!src || src === target) return;
+    var r = target.getBoundingClientRect();
+    var after = (e.clientX - r.left) > r.width / 2;
+    tasks.insertBefore(src, after ? target.nextSibling : target);
+  });
+
+  window.addEventListener("resize", function () { clampAll(); });
+  setInterval(tick, 10000);
+
+  Object.keys(APPS).forEach(createWindow);
+  buildIcons();
+  buildMenu();
+  layout();
+  tick();
+})();
+</script>
+</body>
+</html>
