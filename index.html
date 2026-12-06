@@ -322,14 +322,32 @@
     if (el) el.textContent = aboutText;
   }
 
+  function applyContent(data) {
+    if (data && typeof data.about === "string") { aboutText = data.about; renderAbout(); }
+  }
+
   function loadAbout() {
     if (document.getElementById("abouteditor")) return;
-    fetch(CONTENT_RAW + "?t=" + Date.now(), { cache: "no-store" })
+    fetch(CONTENT_API, { headers: { Accept: "application/vnd.github+json" }, cache: "no-store" })
       .then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (data) {
-        if (data && typeof data.about === "string") { aboutText = data.about; renderAbout(); }
+      .then(function (d) {
+        if (d && d.content) {
+          var s = d.content.replace(/\s/g, "");
+          var txt;
+          try { txt = decodeURIComponent(escape(atob(s))); } catch (e) { txt = atob(s); }
+          applyContent(JSON.parse(txt));
+          return;
+        }
+        return fetch(CONTENT_RAW + "?t=" + Date.now(), { cache: "no-store" })
+          .then(function (r) { return r.ok ? r.json() : null; })
+          .then(applyContent);
       })
-      .catch(function () {});
+      .catch(function () {
+        fetch(CONTENT_RAW + "?t=" + Date.now(), { cache: "no-store" })
+          .then(function (r) { return r.ok ? r.json() : null; })
+          .then(applyContent)
+          .catch(function () {});
+      });
   }
 
   function getToken() {
@@ -733,7 +751,7 @@
   if (aboutEditBtn) aboutEditBtn.addEventListener("click", beginEdit);
   renderAbout();
   loadAbout();
-  setInterval(loadAbout, 60000);
+  setInterval(loadAbout, 300000);
 
   var soundOn = false;
   function firstTouch() {
