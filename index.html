@@ -276,7 +276,7 @@
   var APPS = {
     about: {
       title: "about.txt - notepad", icon: A.pfp, w: 380, h: 320,
-      body: '<div class="wbody notepad">pinteritte<br>poland<br>15<br>bisexual<br><br>games, late nights, music all day.<br>msi, lmp, glass beach, azzfit.<br>saw, spiral.<br>biology + chemistry are my thing.</div>'
+      body: '<div class="wbody notepad"><div id="abouttext" style="white-space:pre-wrap;">pinteritte\npoland\n15\nbisexual\n\ngames, late nights, music all day.\nmsi, lmp, glass beach, azzfit.\nsaw, spiral.\nbiology + chemistry are my thing.</div><div id="abouttools" style="margin-top:8px;text-align:right;"><button id="aboutedit" type="button" style="height:22px;padding:0 8px;font-family:Tahoma;font-size:11px;background:#c3cbd4;border:2px solid;border-color:#f0f4f8 #3b4a5c #3b4a5c #f0f4f8;color:#0d141d;cursor:pointer;">edit</button></div></div>'
     },
     links: {
       title: "links - explorer", icon: A.folder, w: 380, h: 260,
@@ -309,9 +309,103 @@
     },
     player: {
       title: "player - commatose", icon: A.star, w: 460, h: 300,
-      body: '<div class="wbody playerbody"><iframe src="https://www.youtube.com/embed/T4t1vYNY0mA?autoplay=1&loop=1&playlist=T4t1vYNY0mA&start=271" title="player" frameborder="0" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe></div>'
+      body: '<div class="wbody playerbody"><iframe src="https://www.youtube.com/embed/T4t1vYNY0mA?autoplay=1&mute=1&loop=1&playlist=T4t1vYNY0mA&start=271&enablejsapi=1&origin=https%3A%2F%2Fpinterittejeden-gif.github.io" title="player" frameborder="0" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe></div>'
     }
   };
+
+  var CONTENT_RAW = "https://raw.githubusercontent.com/pinterittejeden-gif/pinteritte-desktop/main/content.json";
+  var CONTENT_API = "https://api.github.com/repos/pinterittejeden-gif/pinteritte-desktop/contents/content.json";
+  var aboutText = "pinteritte\npoland\n15\nbisexual\n\ngames, late nights, music all day.\nmsi, lmp, glass beach, azzfit.\nsaw, spiral.\nbiology + chemistry are my thing.";
+
+  function renderAbout() {
+    var el = document.getElementById("abouttext");
+    if (el) el.textContent = aboutText;
+  }
+
+  function loadAbout() {
+    if (document.getElementById("abouteditor")) return;
+    fetch(CONTENT_RAW + "?t=" + Date.now(), { cache: "no-store" })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (data) {
+        if (data && typeof data.about === "string") { aboutText = data.about; renderAbout(); }
+      })
+      .catch(function () {});
+  }
+
+  function getToken() {
+    var t = localStorage.getItem("pinteritte-token");
+    if (!t) {
+      t = window.prompt("github token with contents write for pinteritte-desktop");
+      if (!t) return null;
+      t = t.trim();
+      if (!t) return null;
+      localStorage.setItem("pinteritte-token", t);
+    }
+    return t;
+  }
+
+  function beginEdit() {
+    if (document.getElementById("abouteditor")) return;
+    var tok = getToken();
+    if (!tok) return;
+    var box = document.getElementById("abouttext");
+    var tools = document.getElementById("abouttools");
+    var wrap = document.createElement("div");
+    wrap.id = "abouteditor";
+    var ta = document.createElement("textarea");
+    ta.value = aboutText;
+    ta.style.cssText = "width:100%;height:150px;box-sizing:border-box;font-family:Fixedsys,Terminal,monospace;font-size:13px;background:#f0f4f8;border:2px solid #3b4a5c;padding:4px;color:#0d141d;";
+    var row = document.createElement("div");
+    row.style.cssText = "margin-top:6px;text-align:right;";
+    var save = document.createElement("button");
+    save.type = "button";
+    save.textContent = "save";
+    save.style.cssText = "height:22px;padding:0 10px;font-family:Tahoma;font-size:11px;background:#c3cbd4;border:2px solid;border-color:#f0f4f8 #3b4a5c #3b4a5c #f0f4f8;color:#0d141d;cursor:pointer;margin-right:4px;";
+    var cancel = document.createElement("button");
+    cancel.type = "button";
+    cancel.textContent = "cancel";
+    cancel.style.cssText = save.style.cssText;
+    row.appendChild(save);
+    row.appendChild(cancel);
+    wrap.appendChild(ta);
+    wrap.appendChild(row);
+    box.style.display = "none";
+    tools.style.display = "none";
+    box.parentNode.appendChild(wrap);
+    ta.focus();
+    cancel.addEventListener("click", function () {
+      wrap.remove();
+      box.style.display = "";
+      tools.style.display = "";
+    });
+    save.addEventListener("click", async function () {
+      var text = ta.value;
+      save.disabled = true;
+      cancel.disabled = true;
+      try {
+        var token = localStorage.getItem("pinteritte-token");
+        var get = await fetch(CONTENT_API, { headers: { Authorization: "Bearer " + token, Accept: "application/vnd.github+json" } });
+        var sha = null;
+        if (get.ok) { var j = await get.json(); sha = j.sha; }
+        var payload = JSON.stringify({ about: text, updated: new Date().toISOString() });
+        var content = btoa(unescape(encodeURIComponent(payload)));
+        var body = { message: "update about", content: content, branch: "main" };
+        if (sha) body.sha = sha;
+        var put = await fetch(CONTENT_API, { method: "PUT", headers: { Authorization: "Bearer " + token, Accept: "application/vnd.github+json", "Content-Type": "application/json" }, body: JSON.stringify(body) });
+        if (!put.ok) throw new Error(await put.text());
+        aboutText = text;
+        wrap.remove();
+        box.style.display = "";
+        tools.style.display = "";
+        renderAbout();
+        loadAbout();
+      } catch (err) {
+        alert("save failed: " + err.message);
+        save.disabled = false;
+        cancel.disabled = false;
+      }
+    });
+  }
 
   var desk = document.getElementById("desktop");
   var tasks = document.getElementById("tasks");
@@ -634,6 +728,27 @@
   buildMenu();
   layout();
   tick();
+
+  var aboutEditBtn = document.getElementById("aboutedit");
+  if (aboutEditBtn) aboutEditBtn.addEventListener("click", beginEdit);
+  renderAbout();
+  loadAbout();
+  setInterval(loadAbout, 60000);
+
+  var soundOn = false;
+  function firstTouch() {
+    if (soundOn) return;
+    soundOn = true;
+    try {
+      var f = document.querySelector("#win-player iframe");
+      if (f && f.contentWindow) {
+        f.contentWindow.postMessage(JSON.stringify({ event: "command", func: "unMute", args: [] }), "*");
+        f.contentWindow.postMessage(JSON.stringify({ event: "command", func: "setVolume", args: [100] }), "*");
+        f.contentWindow.postMessage(JSON.stringify({ event: "command", func: "playVideo", args: [] }), "*");
+      }
+    } catch (e) {}
+  }
+  window.addEventListener("pointerdown", firstTouch, true);
 })();
 </script>
 </body>
